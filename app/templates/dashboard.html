@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Loadout{% endblock %}
+
+{% block content %}
+{% if chart_data %}
+<section class="hero">
+  <div class="hero-load">
+    <span class="hero-value">{{ chart_data[-1].combined | round | int }}</span>
+    <span class="hero-scale">/ 200 combined load</span>
+  </div>
+  <div class="hero-meta">
+    <div class="hero-label">Latest training day · {{ chart_data[-1].date }}</div>
+    {% if flags %}
+      <div class="hero-status status-flagged"><span aria-hidden="true">&#9888;</span> {{ flags | length }} flag{{ 's' if flags | length != 1 }} active</div>
+    {% else %}
+      <div class="hero-status status-clear"><span aria-hidden="true">&#10003;</span> All clear</div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<div class="sync-bar">
+  <form method="post" action="{{ url_for('sync.trigger') }}" style="margin:0">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" {% if not has_api_key %}disabled{% endif %}>Sync Hevy</button>
+  </form>
+  {% if last_synced %}
+    <span class="sync-ts">Last synced {{ last_synced.strftime('%Y-%m-%d %H:%M') }} UTC</span>
+  {% else %}
+    <span class="sync-ts">Never synced</span>
+  {% endif %}
+  {% if not has_api_key %}
+    <span class="sync-ts"><a href="{{ url_for('settings.index') }}">Add API key</a> to enable sync.</span>
+  {% endif %}
+  <form method="post" action="{{ url_for('uploads.upload_workouts_csv') }}" enctype="multipart/form-data" class="csv-import-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".csv" required aria-label="Workouts CSV file">
+    <button type="submit" class="secondary outline">Import Workouts CSV</button>
+  </form>
+</div>
+
+{% if flags %}
+<section class="flags-panel">
+  <h3>Flags</h3>
+  {% for flag in flags %}
+    <div class="flag-item flag-{{ flag.severity }}">
+      <div class="flag-head">
+        <span class="flag-badge">{% if flag.severity == 'warning' %}<span aria-hidden="true">&#9888;</span> Warning{% else %}<span aria-hidden="true">&#9432;</span> Info{% endif %}</span>
+        <span class="flag-date">{{ flag.date }}</span>
+      </div>
+      <div class="flag-message">{{ flag.message }}</div>
+      {% if flag.disclaimer %}
+        <div class="flag-disclaimer">{{ flag.disclaimer }}</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section>
+  <div class="section-head">
+    <h3>Combined Training Load — Last 12 Weeks</h3>
+    <a href="{{ url_for('dashboard.export_daily_load') }}" class="export-link">Export CSV</a>
+  </div>
+  {% if chart_data %}
+    <div class="chart-wrapper">
+      <canvas id="loadChart"></canvas>
+    </div>
+  {% else %}
+    <p class="no-data">
+      <strong>No training data yet</strong>
+      Sync Hevy or upload a GPX/FIT run file to see your combined load here.
+    </p>
+  {% endif %}
+</section>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ total_workouts }}</div>
+    <div class="stat-label">Workouts</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_runs }}</div>
+    <div class="stat-label">Runs</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ flags | length }}</div>
+    <div class="stat-label">Active Flags</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_data %}
+<script>
+(function () {
+  const raw = {{ chart_data | tojson }};
+  const labels = raw.map(d => d.date);
+
+  const maxLift = Math.max(...raw.map(x => x.lift), 1);
+  const maxRun = Math.max(...raw.map(x => x.run), 1);
+  const liftNorm = raw.map(d => Math.min(100, (d.lift / maxLift) * 100));
+  const runNorm = raw.map(d => Math.min(100, (d.run / maxRun) * 100));
+
+  const ctx = document.getElementById("loadChart").getContext("2d");
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Lifting",
+          data: liftNorm,
+          backgroundColor: LOADOUT.ember + "D9",
+          borderRadius: 2,
+          stack: "load",
+        },
+        {
+          label: "Running",
+          data: runNorm,
+          backgroundColor: LOADOUT.steel + "D9",
+          borderRadius: 2,
+          stack: "load",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "top",
+          align: "end",
+          labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true },
+        },
+        tooltip: {
+          callbacks: {
+            footer(items) {
+              if (!items.length) return "";
+              return "Combined: " + raw[items[0].dataIndex].combined.toFixed(1);
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { display: false },
+          ticks: { maxTicksLimit: 12, maxRotation: 45 },
+        },
+        y: {
+          stacked: true,
+          min: 0,
+          max: 200,
+          grid: { color: LOADOUT.grid },
+          title: { display: true, text: "Load (0–200)" },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

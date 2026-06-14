@@ -1,0 +1,17 @@
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# virtualenvs
+.venv/
+venv/
+
+# runtime data: db, encryption keys, uploads, logs (created on first run)
+data/
+*.log
+
+# editors / os
+.idea/
+.vscode/
+.DS_Store

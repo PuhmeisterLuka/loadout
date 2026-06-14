@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Lifting — Loadout{% endblock %}
+
+{% block content %}
+<h2>Lifting</h2>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ week_tonnage }}</div>
+    <div class="stat-label">Tonnage this week (kg)</div>
+  </div>
+  <div class="stat-card">
+    {% if relative_tonnage is not none %}
+      <div class="stat-value">{{ relative_tonnage }}&times;</div>
+      <div class="stat-label">Relative to bodyweight</div>
+    {% else %}
+      <div class="stat-value cell-zero">&mdash;</div>
+      <div class="stat-label"><a href="{{ url_for('settings.index') }}">Set bodyweight</a> for relative tonnage</div>
+    {% endif %}
+  </div>
+</div>
+
+<section>
+  <h3>Tonnage Trend — Last 8 Weeks</h3>
+  {% if tonnage_chart %}
+    <div class="chart-wrapper">
+      <canvas id="tonnageChart"></canvas>
+    </div>
+  {% else %}
+    <p class="no-data">
+      <strong>No tonnage data yet</strong>
+      Sync Hevy from the dashboard to chart your lifting volume.
+    </p>
+  {% endif %}
+</section>
+
+<section>
+  <h3>Weekly Sets per Muscle Group</h3>
+  {% if table_rows %}
+    <div class="table-card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Muscle Group</th>
+            {% for w in week_labels %}
+              <th class="sets-cell" title="Week of {{ w }}">{{ w[5:] }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table_rows %}
+            <tr>
+              <td>{{ row.muscle | capitalize }}</td>
+              {% for count in row.weeks %}
+                {% if count > 0 %}
+                  <td class="sets-cell">{{ count }}</td>
+                {% else %}
+                  <td class="sets-cell cell-zero">&mdash;</td>
+                {% endif %}
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="no-data">
+      <strong>No lifting data yet</strong>
+      Sync Hevy from the dashboard to populate your weekly set counts.
+    </p>
+  {% endif %}
+</section>
+
+<section>
+  <h3>Exercise Drill-Down</h3>
+  <form method="get" action="{{ url_for('lifting.index') }}" class="exercise-search">
+    <input
+      type="search"
+      name="exercise"
+      list="exerciseNames"
+      placeholder="Search an exercise, e.g. Squat (Barbell)…"
+      value="{{ exercise_query }}"
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="Search exercises"
+    >
+    <datalist id="exerciseNames">
+      {% for name in exercise_names %}
+        <option value="{{ name }}">
+      {% endfor %}
+    </datalist>
+    <button type="submit" class="secondary">View</button>
+  </form>
+
+  {% if exercise_query and not drilldown %}
+    <p class="no-data">
+      <strong>No sets found for "{{ exercise_query }}"</strong>
+      Pick an exercise from the suggestions to see its history.
+    </p>
+  {% elif drilldown %}
+    <h4 class="drilldown-title">{{ drilldown.name }} <small>({{ drilldown.total_sets }} sets total)</small></h4>
+    <div class="chart-wrapper">
+      <canvas id="exerciseChart"></canvas>
+    </div>
+    <div class="table-card" style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th class="num-cell">Weight (kg)</th>
+          <th class="num-cell">Reps</th>
+          <th class="num-cell">RPE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in drilldown.recent %}
+          <tr>
+            <td>{{ s.date }}</td>
+            <td class="num-cell">{{ s.weight_kg }}</td>
+            <td class="num-cell">{{ s.reps }}</td>
+            <td class="num-cell">{% if s.rpe %}{{ s.rpe }}{% else %}<span class="cell-zero">&mdash;</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if tonnage_chart %}
+<script>
+(function () {
+  const raw = {{ tonnage_chart | tojson }};
+  const ctx = document.getElementById("tonnageChart").getContext("2d");
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: raw.map(d => d.date),
+      datasets: [{
+        label: "Tonnage (kg)",
+        data: raw.map(d => d.tonnage),
+        borderColor: LOADOUT.ember,
+        backgroundColor: LOADOUT.ember + "1F",
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointBackgroundColor: LOADOUT.ember,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { maxTicksLimit: 12, maxRotation: 45 },
+        },
+        y: {
+          min: 0,
+          grid: { color: LOADOUT.grid },
+          title: { display: true, text: "kg" },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+{% if drilldown %}
+<script>
+(function () {
+  const data = {{ drilldown | tojson }};
+  const ctx = document.getElementById("exerciseChart").getContext("2d");
+  new Chart(ctx, {
+    data: {
+      labels: data.week_labels,
+      datasets: [
+        {
+          type: "bar",
+          label: "Sets",
+          data: data.weekly_sets,
+          backgroundColor: LOADOUT.steel + "D9",
+          borderRadius: 2,
+          yAxisID: "y",
+        },
+        {
+          type: "line",
+          label: "Tonnage (kg)",
+          data: data.weekly_tonnage,
+          borderColor: LOADOUT.ember,
+          pointBackgroundColor: LOADOUT.ember,
+          tension: 0.3,
+          yAxisID: "y1",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "top",
+          align: "end",
+          labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true },
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 45 } },
+        y: {
+          min: 0,
+          position: "left",
+          grid: { color: LOADOUT.grid },
+          title: { display: true, text: "sets" },
+        },
+        y1: {
+          min: 0,
+          position: "right",
+          grid: { drawOnChartArea: false },
+          title: { display: true, text: "kg" },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

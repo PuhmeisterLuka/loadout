@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Settings — Loadout{% endblock %}
+
+{% block content %}
+<h2>Settings</h2>
+
+<form method="post" action="{{ url_for('settings.index') }}">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+  <div class="settings-card">
+    <h3>Hevy Integration</h3>
+    <label for="api_key">
+      Hevy API Key
+      {% if has_api_key %}
+        <small>(currently set; enter a new value to replace)</small>
+      {% endif %}
+    </label>
+    <input
+      type="password"
+      id="api_key"
+      name="api_key"
+      placeholder="{% if has_api_key %}••••••••{% else %}Enter your Hevy API key…{% endif %}"
+      autocomplete="off"
+      spellcheck="false"
+    >
+    <small>
+      Find your API key at <strong>hevyapp.com → Profile → Settings → API</strong>.
+      It is stored encrypted on disk.
+    </small>
+  </div>
+
+  <div class="settings-card">
+    <h3>Training Profile</h3>
+    <div class="field-grid">
+      <div>
+        <label for="bodyweight_kg">Bodyweight (kg)</label>
+        <input
+          type="number"
+          id="bodyweight_kg"
+          name="bodyweight_kg"
+          step="0.1"
+          min="30"
+          max="300"
+          inputmode="decimal"
+          autocomplete="off"
+          value="{{ settings.bodyweight_kg if settings.bodyweight_kg else '' }}"
+        >
+      </div>
+      <div>
+        <label for="age">Age</label>
+        <input
+          type="number"
+          id="age"
+          name="age"
+          min="10"
+          max="100"
+          inputmode="numeric"
+          autocomplete="off"
+          value="{{ settings.age if settings.age else '' }}"
+        >
+        <small>Used for max HR (220 &minus; age) unless overridden below.</small>
+      </div>
+      <div>
+        <label for="resting_hr">Resting Heart Rate</label>
+        <input
+          type="number"
+          id="resting_hr"
+          name="resting_hr"
+          min="30"
+          max="120"
+          inputmode="numeric"
+          autocomplete="off"
+          value="{{ settings.resting_hr if settings.resting_hr else '' }}"
+        >
+        <small>Defaults to 60 when empty. Personalises TRIMP load.</small>
+      </div>
+      <div>
+        <label for="max_hr_override">
+          Max Heart Rate override
+          <small>(current default: {{ default_max_hr }})</small>
+        </label>
+        <input
+          type="number"
+          id="max_hr_override"
+          name="max_hr_override"
+          min="100"
+          max="250"
+          inputmode="numeric"
+          autocomplete="off"
+          value="{{ settings.max_hr_override if settings.max_hr_override else '' }}"
+        >
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3>Localisation</h3>
+    <label for="timezone">Timezone</label>
+    <select id="timezone" name="timezone">
+      {% for tz in timezones %}
+        <option value="{{ tz }}" {% if settings.timezone == tz %}selected{% endif %}>{{ tz }}</option>
+      {% endfor %}
+    </select>
+    <small>
+      Workouts and runs are assigned to calendar days in this timezone.
+      Changing it recomputes all daily loads.
+    </small>
+  </div>
+
+  <button type="submit">Save Settings</button>
+</form>
+
+{% if has_api_key %}
+<form method="post" action="{{ url_for('settings.index') }}" style="margin-top:1rem">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" name="clear_api_key" value="1" class="secondary outline">
+    Clear Saved Hevy API Key
+  </button>
+</form>
+{% endif %}
+{% endblock %}

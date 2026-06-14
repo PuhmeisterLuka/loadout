@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+  (function () {
+    const t = localStorage.getItem("loadout-theme");
+    if (t === "light" || t === "dark") {
+      document.documentElement.dataset.theme = t;
+    }
+  })();
+  </script>
+  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+  <title>{% block title %}Loadout{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="container-fluid">
+    <nav>
+      <ul>
+        <li><a href="{{ url_for('dashboard.index') }}" class="no-decor brand">LOAD<span class="ember">OUT</span></a></li>
+      </ul>
+      <ul>
+        <li><a href="{{ url_for('dashboard.index') }}" {% if request.endpoint == 'dashboard.index' %}aria-current="page"{% endif %}>Dashboard</a></li>
+        <li><a href="{{ url_for('lifting.index') }}" {% if request.endpoint == 'lifting.index' %}aria-current="page"{% endif %}>Lifting</a></li>
+        <li><a href="{{ url_for('running.index') }}" {% if request.endpoint == 'running.index' %}aria-current="page"{% endif %}>Running</a></li>
+        <li><a href="{{ url_for('settings.index') }}" {% if request.endpoint == 'settings.index' %}aria-current="page"{% endif %}>Settings</a></li>
+        <li><button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch color theme">Theme: Auto</button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container" id="main">
+    <div class="flash-region" role="status" aria-live="polite">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    </div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script>
+  (function () {
+    const css = getComputedStyle(document.documentElement);
+    const v = name => css.getPropertyValue(name).trim();
+    window.LOADOUT = {
+      ember: v("--ember"),
+      steel: v("--steel"),
+      grid: v("--chart-grid"),
+      ink: v("--chart-ink"),
+    };
+    Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = LOADOUT.ink;
+    Chart.defaults.borderColor = LOADOUT.grid;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      Chart.defaults.animation = false;
+    }
+  })();
+
+  (function () {
+    const KEY = "loadout-theme";
+    const button = document.getElementById("themeToggle");
+    const order = ["auto", "light", "dark"];
+    const labels = { auto: "Theme: Auto", light: "Theme: Light", dark: "Theme: Dark" };
+    let current = localStorage.getItem(KEY);
+    if (current !== "light" && current !== "dark") current = "auto";
+    button.textContent = labels[current];
+    button.addEventListener("click", () => {
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      if (next === "auto") {
+        localStorage.removeItem(KEY);
+      } else {
+        localStorage.setItem(KEY, next);
+      }
+      location.reload();
+    });
+  })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,68 @@
+from pathlib import Path
+
+BASE_DIR = Path(__file__).parent.parent
+DATA_DIR = BASE_DIR / "data"
+UPLOAD_DIR = DATA_DIR / "uploads"
+DB_PATH = DATA_DIR / "loadout.db"
+FERNET_KEY_PATH = DATA_DIR / ".fernet_key"
+SECRET_KEY_PATH = DATA_DIR / ".secret_key"
+UNKNOWN_EXERCISE_LOG_PATH = DATA_DIR / "unknown_exercises.log"
+
+DATABASE_URI = f"sqlite:///{DB_PATH}"
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+
+HEVY_BASE_URL = "https://api.hevyapp.com"
+HEVY_WORKOUTS_ENDPOINT = "/v1/workouts"
+HEVY_PAGE_SIZE = 10
+HEVY_TIMEOUT_S = 15
+HEVY_MAX_RETRIES = 3
+HEVY_RETRY_BACKOFF_S = 1.0
+
+DEFAULT_RESTING_HR = 60
+DEFAULT_AGE = 23
+MAX_HR_BASE = 220
+TRIMP_MALE_COEFFICIENT = 1.92
+
+DEFAULT_TIMEZONE = "Europe/Ljubljana"
+
+ELEVATION_LOAD_FACTOR = 6.0
+ELEVATION_MULTIPLIER_CAP = 1.4
+
+PACE_EASY_RATIO_MIN = 1.10
+PACE_HARD_RATIO_MAX = 0.90
+PACE_ZONE_EASY_MULTIPLIER = 1.0
+PACE_ZONE_MODERATE_MULTIPLIER = 1.5
+PACE_ZONE_HARD_MULTIPLIER = 2.0
+FALLBACK_PACE_MULTIPLIER = 1.0
+
+TRAILING_DAYS = 56  # 8 weeks; window for the pace median and load normalisation
+COMBINED_LOAD_MIN_HISTORY_DAYS = 7
+
+FLAG_LEG_PERCENTILE = 75
+FLAG_LEG_RUN_DISTANCE_THRESHOLD_M = 8000.0
+FLAG_LOAD_SPIKE_WINDOW_DAYS = 28
+FLAG_LOAD_SPIKE_ACUTE_DAYS = 7
+FLAG_LOAD_SPIKE_THRESHOLD = 0.30  # 7-day load 30%+ over the chronic weekly average
+FLAG_CONSECUTIVE_HIGH_DAYS = 3
+
+RUN_DEDUP_WINDOW_S = 60  # runs starting within a minute are treated as the same run
+
+MUSCLE_GROUPS_FILE = BASE_DIR / "seed" / "muscle_groups.json"
+LEG_MUSCLE_GROUP = "legs"
+
+ALLOWED_UPLOAD_EXTENSIONS = {".gpx", ".fit"}
+ALLOWED_FIT_SPORTS = {"running", "run"}
+
+CHART_WEEKS = 12
+LIFTING_HISTORY_WEEKS = 8
+
+RUNS_PER_PAGE = 50
+STALE_SYNC_HOURS = 6
+EXERCISE_RECENT_SETS_LIMIT = 20
+
+CSV_IMPORT_REQUIRED_COLUMNS = ("workout_id", "title", "start_time", "end_time", "exercise", "weight_kg", "reps")
+
+AGE_MIN = 10
+AGE_MAX = 100
+RESTING_HR_MIN = 30
+RESTING_HR_MAX = 120

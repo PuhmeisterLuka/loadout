@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Running — Loadout{% endblock %}
+
+{% block content %}
+<h2>Running</h2>
+
+<section>
+  <h3>Upload Run File</h3>
+  <form method="post" action="{{ url_for('uploads.upload') }}" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="file">GPX or FIT file (max 25&nbsp;MB)</label>
+      <input type="file" id="file" name="file" accept=".gpx,.fit" required>
+    </div>
+    <button type="submit">Upload</button>
+  </form>
+</section>
+
+<section>
+  <h3>Weekly Distance — Last 12 Weeks</h3>
+  {% if weekly_chart %}
+    <div class="chart-wrapper">
+      <canvas id="weeklyChart"></canvas>
+    </div>
+  {% else %}
+    <p class="no-data">
+      <strong>No run data yet</strong>
+      Upload a GPX or FIT file above to chart your weekly distance.
+    </p>
+  {% endif %}
+</section>
+
+<section>
+  <h3>All Runs</h3>
+  {% if run_rows %}
+    <div class="table-card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="num-cell">Distance</th>
+            <th class="num-cell">Duration</th>
+            <th class="num-cell">Pace</th>
+            <th class="num-cell">Avg HR</th>
+            <th class="num-cell">Load</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in run_rows %}
+            <tr>
+              <td>{{ r.date }}</td>
+              <td class="num-cell">{{ r.distance_km }} km</td>
+              <td class="pace-cell">{{ r.duration_str }}</td>
+              <td class="pace-cell">{{ r.pace }}</td>
+              <td class="num-cell">{% if r.avg_hr %}{{ r.avg_hr }}{% else %}<span class="cell-zero">&mdash;</span>{% endif %}</td>
+              <td class="num-cell">{% if r.load is not none %}{{ r.load }}{% else %}<span class="cell-zero">&mdash;</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <nav class="pagination">
+      {% if page > 1 %}
+        <a href="{{ url_for('running.index', page=page-1) }}">&larr; Newer</a>
+      {% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}
+        <a href="{{ url_for('running.index', page=page+1) }}">Older &rarr;</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+  {% else %}
+    <p class="no-data">
+      <strong>No runs uploaded yet</strong>
+      Your run history will appear here after the first upload.
+    </p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if weekly_chart %}
+<script>
+(function () {
+  const raw = {{ weekly_chart | tojson }};
+  const ctx = document.getElementById("weeklyChart").getContext("2d");
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: raw.map(d => d.week),
+      datasets: [{
+        label: "Distance (km)",
+        data: raw.map(d => d.distance_km),
+        backgroundColor: LOADOUT.steel + "D9",
+        borderRadius: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { maxRotation: 45 },
+        },
+        y: {
+          min: 0,
+          grid: { color: LOADOUT.grid },
+          title: { display: true, text: "km" },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
