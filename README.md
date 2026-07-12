@@ -2,8 +2,6 @@
 
 I lift and I run, and I got tired of having my training data split across two apps. Hevy knows about my lifting, my watch knows about my runs, but nothing put the two together. So I built Loadout: a small self-hosted dashboard that pulls my Hevy workouts and my uploaded run files into one combined training-load view, so I can actually see how hard a week was across both.
 
-It's a portfolio project, but it's also something I use.
-
 ## Screenshots
 
 **Dashboard**: combined load, active flags, and the 12-week lifting vs running chart.
