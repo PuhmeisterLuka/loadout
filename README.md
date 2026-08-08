@@ -189,3 +189,7 @@ What's covered:
 - `test_hevy_sync.py` covers timestamp parsing for offset timezones and garbage values, and that the skipped-count gets passed through.
 
 Add `-v` for per-test output or `--tb=short` for shorter tracebacks.
+
+## A note on the commit history
+
+I built this locally before I was disciplined about committing, so it landed here in one commit rather than the ten or so it deserved. The reasoning that would normally live in commit messages is in [DECISIONS.md](./DECISIONS.md), and what I deliberately left out is in [LATER.md](./LATER.md). For a project built in the open from the first commit, see [napotnica](https://github.com/PuhmeisterLuka/napotnica).
